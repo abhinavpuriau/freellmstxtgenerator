@@ -6,3 +6,28 @@
 - [llms.txt Generator](https://freellmstxtgenerator.com/): Create an llms.txt file from a website, sitemap or URL list
 - [llms.txt Validator](https://freellmstxtgenerator.com/llms-txt-validator/): Check structure, descriptions and links
 - [Robots.txt Generator](https://freellmstxtgenerator.com/robots-txt-generator/): Rules for AI crawlers
+- [llms-full.txt Generator](https://freellmstxtgenerator.com/llms-full-txt-generator/): Collect the readable text of your key pages into one Markdown file. Free, no sign-up.
+- [Robots.txt Tester](https://freellmstxtgenerator.com/robots-txt-tester/): See which search and AI bots your robots.txt lets reach a page.
+- [llms.txt Version Two Checker](https://freellmstxtgenerator.com/llms-txt-version-two-checker/): Check a page for the discovery links added in version two of llms.txt.
+
+## Blog
+- [What is llms.txt?](https://freellmstxtgenerator.com/what-is-llms-txt/): A plain Markdown file that gives AI tools a short, curated map of your website.
+- [Do I need llms.txt?](https://freellmstxtgenerator.com/do-i-need-llms-txt/): An honest answer: who benefits today, and who can safely skip it.
+- [How to create an llms.txt file](https://freellmstxtgenerator.com/how-to-create-llms-txt/): From a blank file to a live one in five steps.
+- [llms.txt format and structure](https://freellmstxtgenerator.com/llms-txt-format/): Every part of the file, in the order the specification expects.
+- [llms.txt examples and templates](https://freellmstxtgenerator.com/llms-txt-examples/): Copy a starting template for a SaaS product, a blog, a shop or a local business.
+- [llms.txt best practices](https://freellmstxtgenerator.com/llms-txt-best-practices/): Small habits that keep your file useful.
+- [llms.txt version two: what changed](https://freellmstxtgenerator.com/llms-txt-version-two/): The August 2026 update, and whether your existing file needs work.
+- [What is llms-full.txt?](https://freellmstxtgenerator.com/what-is-llms-full-txt/): One file holding the text of your important pages.
+- [llms.txt vs llms-full.txt](https://freellmstxtgenerator.com/llms-txt-vs-llms-full-txt/): An index or the whole text: which one should you publish?
+- [llms.txt vs robots.txt vs sitemap.xml](https://freellmstxtgenerator.com/llms-txt-vs-robots-txt/): Three files at your root with three different jobs.
+- [llms.txt for SEO: what to expect](https://freellmstxtgenerator.com/llms-txt-for-seo/): What the file can and cannot do for your visibility.
+
+## Platforms
+- [llms.txt on WordPress](https://freellmstxtgenerator.com/llms-txt-wordpress/): Use an SEO plugin or upload the file yourself.
+- [llms.txt on Shopify](https://freellmstxtgenerator.com/llms-txt-shopify/): Shopify now serves a default file. Here is how to replace it.
+- [llms.txt on Next.js](https://freellmstxtgenerator.com/llms-txt-nextjs/): A static file in public, or a route that builds it.
+- [llms.txt version two on WordPress](https://freellmstxtgenerator.com/llms-txt-version-two-wordpress/): Add the discovery links without editing your theme files.
+- [llms.txt version two on Shopify](https://freellmstxtgenerator.com/llms-txt-version-two-shopify/): What a theme can add, and where the platform sets the limit.
+- [llms.txt version two on Next.js](https://freellmstxtgenerator.com/llms-txt-version-two-nextjs/): Metadata and headers for both link relations.
+- [llms.txt version two on static sites](https://freellmstxtgenerator.com/llms-txt-version-two-static-sites/): Plain HTML, Hugo, Astro, Jekyll and similar.

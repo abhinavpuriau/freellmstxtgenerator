@@ -8,6 +8,8 @@ set_time_limit(60);
 const UA = 'FreeLLMsTxtGenerator/1.0 (+https://freellmstxtgenerator.com)';
 const MAX_BYTES = 2000000;
 const MAX_PAGES = 40;
+const MAX_FULL_PAGES = 20;
+const MAX_PAGE_CHARS = 12000;
 const MAX_LINK_CHECKS = 30;
 const RATE_LIMIT = 20;      // requests
 const RATE_WINDOW = 600;    // seconds
@@ -63,7 +65,12 @@ function make_handle(string $url) {
     $ch = curl_init($url);
     $buf = new stdClass();
     $buf->body = '';
+    $buf->links = [];
     curl_setopt_array($ch, [
+        CURLOPT_HEADERFUNCTION => function ($c, $line) use ($buf) {
+            if (stripos($line, 'link:') === 0 && count($buf->links) < 20) $buf->links[] = trim(substr($line, 5));
+            return strlen($line);
+        },
         CURLOPT_RESOLVE => ["$host:$port:{$ips[0]}"],
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
@@ -93,7 +100,7 @@ function fetch_many(array $urls): array {
             $handles = [];
             foreach ($batch as $orig => $u) {
                 $h = make_handle($u);
-                if (!$h) { $out[$orig] = ['status' => 0, 'body' => '', 'type' => '', 'url' => $u]; continue; }
+                if (!$h) { $out[$orig] = ['status' => 0, 'body' => '', 'type' => '', 'url' => $u, 'links' => []]; continue; }
                 curl_multi_add_handle($mh, $h[0]);
                 $handles[$orig] = [$h[0], $h[1], $u];
             }
@@ -107,7 +114,7 @@ function fetch_many(array $urls): array {
                 if ($status >= 300 && $status < 400 && $redirect !== '') {
                     $next[$orig] = $redirect;
                 } else {
-                    $out[$orig] = ['status' => $status, 'body' => $buf->body, 'type' => (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE), 'url' => $u];
+                    $out[$orig] = ['status' => $status, 'body' => $buf->body, 'type' => (string) curl_getinfo($ch, CURLINFO_CONTENT_TYPE), 'url' => $u, 'links' => $buf->links];
                 }
                 curl_multi_remove_handle($mh, $ch);
             }
@@ -115,7 +122,7 @@ function fetch_many(array $urls): array {
         }
         $pending = $next;
     }
-    foreach ($pending as $orig => $u) $out[$orig] = ['status' => 0, 'body' => '', 'type' => '', 'url' => $u];
+    foreach ($pending as $orig => $u) $out[$orig] = ['status' => 0, 'body' => '', 'type' => '', 'url' => $u, 'links' => []];
     return $out;
 }
 
@@ -276,7 +283,10 @@ function generate(array $in): array {
         if (!$added) break;
     }
 
+    $full = !empty($in['full']);
+    if ($full) $chosen = array_slice($chosen, 0, MAX_FULL_PAGES);
     $fetched = fetch_many($chosen);
+    if ($full) return full_text($chosen, $fetched, $home, $homeMeta, $root, $mode);
     $sections = [];
     $weak = 0;
     $count = 0;
@@ -341,6 +351,187 @@ function validate(array $in): array {
     return ['checks' => $checks];
 }
 
+/* ---------- llms-full.txt ---------- */
+
+function page_markdown(string $html): string {
+    if (!mb_check_encoding($html, 'UTF-8')) $html = mb_convert_encoding($html, 'UTF-8', 'ISO-8859-1');
+    $doc = new DOMDocument();
+    if (!@$doc->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)) return '';
+    $xp = new DOMXPath($doc);
+    foreach (iterator_to_array($xp->query('//script|//style|//noscript|//nav|//header|//footer|//aside|//form|//svg|//iframe|//template')) as $n) {
+        $n->parentNode?->removeChild($n);
+    }
+    $root = $xp->query('//main')->item(0) ?? $xp->query('//article')->item(0) ?? $xp->query('//body')->item(0);
+    if (!$root) return '';
+    $out = [];
+    $length = 0;
+    foreach ($xp->query('.//h1|.//h2|.//h3|.//h4|.//p[not(ancestor::li)]|.//li|.//pre|.//tr', $root) as $n) {
+        $raw = $n->textContent;
+        $text = $n->nodeName === 'pre' ? trim($raw) : trim((string) preg_replace('/\s+/u', ' ', $raw));
+        if ($text === '') continue;
+        $line = match ($n->nodeName) {
+            'h1', 'h2' => "### $text",
+            'h3', 'h4' => "#### $text",
+            'li' => "- $text",
+            'pre' => "```\n$text\n```",
+            default => $text,
+        };
+        $length += mb_strlen($line);
+        if ($length > MAX_PAGE_CHARS) { $out[] = '…'; break; }
+        $out[] = $line;
+    }
+    return implode("\n\n", $out);
+}
+
+function full_text(array $chosen, array $fetched, array $home, array $homeMeta, string $root, string $mode): array {
+    if ($mode !== 'list' && $home['status'] === 200) {
+        array_unshift($chosen, $root . '/');
+        $fetched[$root . '/'] = $home;
+    }
+    $name = $homeMeta['site'] ?: preg_replace('/^www\./', '', (string) parse_url($root, PHP_URL_HOST));
+    $txt = "# $name\n\n> " . ($homeMeta['desc'] ?: 'Add a one-line summary of your website here.') . "\n";
+    $count = 0;
+    $weak = 0;
+    foreach ($chosen as $u) {
+        $r = $fetched[$u];
+        if ($r['status'] !== 200 || stripos($r['type'], 'text/html') === false) continue;
+        $body = page_markdown($r['body']);
+        if (mb_strlen($body) < 100) $weak++;
+        if ($body === '') continue;
+        $m = meta_of($r['body']);
+        $txt .= "\n---\n\n## " . ($m['title'] ?: $u) . "\n\nSource: $u\n\n$body\n";
+        $count++;
+    }
+    if (!$count) fail('No readable text was found. Pages that are built only with JavaScript cannot be read.');
+    return ['text' => $txt, 'pages' => $count, 'weak' => $weak];
+}
+
+/* ---------- robots.txt tester ---------- */
+
+function robots_groups(string $body): array {
+    $groups = [];
+    $agents = [];
+    $inRules = false;
+    foreach (preg_split('/\r\n|\r|\n/', $body) as $i => $line) {
+        $line = trim((string) preg_replace('/#.*$/', '', $line));
+        if (!preg_match('/^([a-z-]+)\s*:\s*(.*)$/i', $line, $m)) continue;
+        $key = strtolower($m[1]);
+        if ($key === 'user-agent') {
+            if ($inRules) { $agents = []; $inRules = false; }
+            $agent = strtolower($m[2]);
+            $agents[] = $agent;
+            $groups[$agent] ??= [];
+        } elseif ($key === 'allow' || $key === 'disallow') {
+            $inRules = true;
+            if ($m[2] === '') continue;
+            foreach ($agents as $a) $groups[$a][] = [$key, $m[2], $i + 1];
+        }
+    }
+    return $groups;
+}
+
+/** RFC 9309: the longest matching rule wins, Allow wins a tie. */
+function robots_verdict(array $rules, string $path): array {
+    $best = null;
+    foreach ($rules as [$type, $pattern, $line]) {
+        $pattern = (string) preg_replace('/\*{2,}/', '*', substr($pattern, 0, 300));
+        if (substr_count($pattern, '*') > 8) continue;
+        $end = substr($pattern, -1) === '$';
+        $re = '~^' . str_replace('\*', '.*', preg_quote($end ? substr($pattern, 0, -1) : $pattern, '~')) . ($end ? '$' : '') . '~';
+        if (!preg_match($re, $path)) continue;
+        $len = strlen($pattern);
+        if (!$best || $len > $best[0] || ($len === $best[0] && $type === 'allow')) $best = [$len, $type, $pattern, $line];
+    }
+    if (!$best) return ['allowed' => true, 'rule' => 'no matching rule'];
+    return ['allowed' => $best[1] === 'allow', 'rule' => ucfirst($best[1]) . ': ' . $best[2] . " (line {$best[3]})"];
+}
+
+function robots_test(array $in): array {
+    $url = normalise((string) ($in['value'] ?? ''));
+    if (!$url) fail('Please enter a valid URL.');
+    $p = parse_url($url);
+    $path = ($p['path'] ?? '/') . (isset($p['query']) ? '?' . $p['query'] : '');
+    $r = fetch_one(origin($url) . '/robots.txt');
+    if ($r['status'] === 0) fail('Could not reach that website.');
+    if ($r['status'] >= 500) fail("robots.txt returned HTTP {$r['status']}. Crawlers may treat the whole site as blocked.");
+    if ($r['status'] === 429 || $r['status'] === 403) fail("robots.txt returned HTTP {$r['status']} to this tool, so it could not be tested.");
+    $found = $r['status'] === 200 && !preg_match('/^\s*</', $r['body']);
+    $groups = $found ? robots_groups(substr($r['body'], 0, 500000)) : [];
+    $rows = [];
+    foreach (['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended', 'CCBot'] as $bot) {
+        $key = strtolower($bot);
+        $group = isset($groups[$key]) ? $key : (isset($groups['*']) ? '*' : null);
+        $v = robots_verdict($group === null ? [] : $groups[$group], $path);
+        $rows[] = ['level' => $v['allowed'] ? 'pass' : 'fail', 'label' => $v['allowed'] ? 'Allowed' : 'Blocked',
+                   'msg' => "$bot · " . ($group === null ? 'no group applies' : "group \"$group\"") . " · {$v['rule']}"];
+    }
+    array_unshift($rows, ['level' => $found ? 'pass' : 'warn', 'label' => $found ? 'Found' : 'Missing',
+        'msg' => $found ? "robots.txt read. Path tested: $path" : "No robots.txt file (HTTP {$r['status']}), so crawlers may access everything"]);
+    return ['checks' => $rows];
+}
+
+/* ---------- llms.txt discovery checker (link relations) ---------- */
+
+function link_relations(array $page): array {
+    $found = [];
+    foreach ($page['links'] as $header) {
+        preg_match_all('~<([^>]*)>\s*((?:;\s*[^;,]+)*)~', $header, $m, PREG_SET_ORDER);
+        foreach ($m as $l) {
+            $rel = preg_match('~\brel\s*=\s*"?([^";]+)~i', $l[2], $x) ? strtolower(trim($x[1])) : '';
+            $type = preg_match('~\btype\s*=\s*"?([^";]+)~i', $l[2], $x) ? strtolower(trim($x[1])) : '';
+            $found[] = ['rel' => $rel, 'type' => $type, 'href' => $l[1], 'where' => 'Link header'];
+        }
+    }
+    preg_match_all('~<link\b[^>]*>~i', $page['body'], $tags);
+    foreach ($tags[0] as $tag) {
+        $attr = fn(string $n) => preg_match('~\b' . $n . '\s*=\s*["\']([^"\']*)["\']~i', $tag, $x) ? $x[1] : '';
+        $found[] = ['rel' => strtolower($attr('rel')), 'type' => strtolower($attr('type')), 'href' => html_entity_decode($attr('href')), 'where' => 'HTML <link>'];
+    }
+    return $found;
+}
+
+function absolute(string $href, string $page): string {
+    if (preg_match('~^https?://~i', $href)) return $href;
+    if (strpos($href, '//') === 0) return 'https:' . $href;
+    if (strpos($href, '/') === 0) return origin($page) . $href;
+    $path = (string) parse_url($page, PHP_URL_PATH);
+    return origin($page) . substr($path, 0, (int) strrpos($path, '/')) . '/' . $href;
+}
+
+function discovery(array $in): array {
+    $url = normalise((string) ($in['value'] ?? ''));
+    if (!$url) fail('Please enter a valid page URL.');
+    $page = fetch_one($url);
+    if ($page['status'] !== 200) fail($page['status'] ? "The page returned HTTP {$page['status']}." : 'Could not reach that page.');
+    $url = $page['url'];
+    $rows = [];
+    $add = function (string $level, string $msg) use (&$rows) { $rows[] = ['level' => $level, 'msg' => $msg]; };
+    $is_text = fn(array $r) => $r['status'] === 200 && !preg_match('/^\s*<(!doctype|html)/i', $r['body']);
+
+    $root = fetch_one(origin($url) . '/llms.txt');
+    $is_text($root) ? $add('pass', 'llms.txt found at the site root') : $add('fail', 'No llms.txt text file at the site root');
+
+    $links = link_relations($page);
+    $described = array_values(array_filter($links, fn($l) => $l['rel'] === 'describedby' && stripos($l['href'], 'llms') !== false));
+    $alternate = array_values(array_filter($links, fn($l) => $l['rel'] === 'alternate' && $l['type'] === 'text/markdown'));
+
+    if ($described) {
+        $target = absolute($described[0]['href'], $url);
+        $add('pass', "rel=\"describedby\" found in {$described[0]['where']}: $target");
+        if (!$is_text(fetch_one($target))) $add('fail', 'The describedby target does not return a text file');
+    } else {
+        $add('warn', 'No rel="describedby" link pointing to llms.txt');
+    }
+    if ($alternate) {
+        $target = absolute($alternate[0]['href'], $url);
+        $add('pass', "rel=\"alternate\" type=\"text/markdown\" found in {$alternate[0]['where']}: $target");
+        if (!$is_text(fetch_one($target))) $add('fail', 'The Markdown target does not return a text file');
+    } else {
+        $add('warn', 'No rel="alternate" type="text/markdown" link for this page');
+    }
+    return ['checks' => $rows];
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('POST only.', 405);
 // JSON content type only, so other sites cannot call this from a visitor's browser
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) fail('Invalid request.', 415);
@@ -351,6 +542,8 @@ rate_limit();
 $result = match ($in['action'] ?? '') {
     'generate' => generate($in),
     'validate' => validate($in),
+    'robots' => robots_test($in),
+    'discovery' => discovery($in),
     default => fail('Unknown action.'),
 };
 echo json_encode($result, JSON_INVALID_UTF8_SUBSTITUTE);

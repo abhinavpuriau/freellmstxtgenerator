@@ -88,7 +88,7 @@
   }
 
   if ($('check')) {
-  var labels = { pass: ['Pass', '#14532D'], warn: ['Warning', '#8A5300'], fail: ['Fail', '#A31D1D'] };
+  var labels = { pass: ['Pass', '#136C43'], warn: ['Warning', '#8A5300'], fail: ['Fail', '#A31D1D'] };
   function check() {
     var value = $('vurl').value.trim();
     if (!value) { showError($('verr'), 'Please enter your llms.txt URL.'); return; }
@@ -131,4 +131,92 @@
       $('robotsText').textContent = robots[Number(btn.dataset.rule)];
     });
   });
+})();
+
+/* extra tools: llms-full generator, robots.txt tester, discovery checker */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-tool]');
+  if (!box) return;
+  var tool = box.dataset.tool;
+  var input = box.querySelector('input'), button = box.querySelector('[data-run]');
+  var error = box.querySelector('[role=alert]'), results = box.querySelector('ul'), output = box.querySelector('pre');
+  var status = box.querySelector('[role=status]');
+  var colors = { pass: '#136C43', warn: '#8A5300', fail: '#A31D1D' };
+  var names = { pass: 'Pass', warn: 'Warning', fail: 'Fail' };
+
+  function show(msg) { error.textContent = msg; error.hidden = !msg; }
+  function run() {
+    var value = input.value.trim();
+    if (!value) { show('Please enter an address first.'); return; }
+    if (button.disabled) return;
+    show('');
+    var old = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Working…';
+    if (results) results.textContent = '';
+    var payload = tool === 'full'
+      ? { action: 'generate', mode: 'url', full: true, value: value, docs: true, blog: true, legal: false }
+      : { action: tool, value: value };
+    fetch('/api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      .then(function (res) {
+        return res.json().catch(function () { throw new Error('The server did not respond properly. Please try again.'); })
+          .then(function (data) { if (!res.ok || data.error) throw new Error(data.error || 'Something went wrong.'); return data; });
+      })
+      .then(function (data) {
+        if (tool === 'full') {
+          output.textContent = data.text;
+          output.parentNode.hidden = false;
+          status.textContent = data.pages + ' pages' + (data.weak ? ', ' + data.weak + ' had very little text' : '');
+          return;
+        }
+        data.checks.forEach(function (c) {
+          var li = document.createElement('li'), tag = document.createElement('strong');
+          tag.textContent = c.label || names[c.level];
+          tag.style.color = colors[c.level];
+          li.appendChild(tag);
+          li.appendChild(document.createTextNode(' · ' + c.msg));
+          results.appendChild(li);
+        });
+      })
+      .catch(function (e) { show(e.message); })
+      .then(function () { button.disabled = false; button.textContent = old; });
+  }
+  button.addEventListener('click', run);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+
+  var copy = box.querySelector('[data-copy]'), save = box.querySelector('[data-save]');
+  if (copy) copy.addEventListener('click', function () {
+    navigator.clipboard.writeText(output.textContent).then(function () {
+      copy.textContent = 'Copied';
+      setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
+    });
+  });
+  if (save) save.addEventListener('click', function () {
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([output.textContent], { type: 'text/plain;charset=utf-8' }));
+    link.download = 'llms-full.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  });
+})();
+
+/* "on this page": highlight the section being read */
+(function () {
+  'use strict';
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  if (!links.length) return;
+  var heads = links.map(function (a) { return document.getElementById(a.hash.slice(1)); });
+  var queued = false;
+  function mark() {
+    queued = false;
+    var current = 0;
+    heads.forEach(function (h, i) { if (h.getBoundingClientRect().top <= 120) current = i; });
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = heads.length - 1;
+    links.forEach(function (a, i) { a.classList.toggle('on', i === current); });
+  }
+  window.addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(mark); } }, { passive: true });
+  mark();
 })();
