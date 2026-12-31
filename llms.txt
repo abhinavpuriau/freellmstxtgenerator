@@ -1,0 +1,8 @@
+# FreeLLMsTxtGenerator
+
+> Create a clean llms.txt file from your website or sitemap, validate an existing one and build robots.txt rules for AI crawlers. Free, no sign-up.
+
+## Tools
+- [llms.txt Generator](https://freellmstxtgenerator.com/): Create an llms.txt file from a website, sitemap or URL list
+- [llms.txt Validator](https://freellmstxtgenerator.com/llms-txt-validator/): Check structure, descriptions and links
+- [Robots.txt Generator](https://freellmstxtgenerator.com/robots-txt-generator/): Rules for AI crawlers
