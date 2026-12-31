@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>llms.txt on Next.js | FreeLLMsTxtGenerator</title>
-<meta name="description" content="A static file in public, or a route that builds it.">
+<title>How to Add llms.txt to a Next.js Website</title>
+<meta name="description" content="Serve llms.txt in Next.js with a static file in the public folder or a route handler that builds it from your content. Includes code.">
 <link rel="canonical" href="https://freellmstxtgenerator.com/llms-txt-nextjs/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="llms.txt on Next.js">
-<meta property="og:description" content="A static file in public, or a route that builds it.">
+<meta property="og:title" content="How to Add llms.txt to a Next.js Website">
+<meta property="og:description" content="Serve llms.txt in Next.js with a static file in the public folder or a route handler that builds it from your content. Includes code.">
 <meta property="og:url" content="https://freellmstxtgenerator.com/llms-txt-nextjs/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317133A'/%3E%3Ctext x='16' y='21' font-size='12' font-family='monospace' fill='%23FF9E80' text-anchor='middle'%3E.txt%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ button:disabled{opacity:.6;cursor:wait!important}
 .toc a.on{border-left-color:#E4572E;color:#17133A;font-weight:600}
 @media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr);gap:24px}.toc{position:static;max-height:none;background:#fff;border:1px solid #DDD9F0;border-radius:14px;padding:16px}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "name": "llms.txt on Next.js", "headline": "llms.txt on Next.js", "description": "A static file in public, or a route that builds it.", "url": "https://freellmstxtgenerator.com/llms-txt-nextjs/"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "name": "How to Add llms.txt to Next.js", "headline": "How to Add llms.txt to Next.js", "description": "Serve llms.txt in Next.js with a static file in the public folder or a route handler that builds it from your content. Includes code.", "url": "https://freellmstxtgenerator.com/llms-txt-nextjs/"}</script>
 </head>
 <body>
 <div style="font-family: Inter, system-ui, sans-serif; color: #17133A; background: #F7F6FF; min-height: 100vh">
@@ -89,7 +89,7 @@ button:disabled{opacity:.6;cursor:wait!important}
   <nav style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 500"><a href="/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Generator</a><a href="/llms-txt-validator/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Validator</a><a href="/robots-txt-generator/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Robots.txt</a><a href="/blog/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Blog</a><a href="/platforms/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Platforms</a><a href="/#faq" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">FAQ</a></nav>
 </header></div>
 
-<main id="top"><div class="phead"><div class="crumb"><a href="/platforms/">← Platforms</a></div><h1>llms.txt on Next.js</h1><p>A static file in public, or a route that builds it.</p></div><div class="layout"><nav class="toc" aria-label="On this page"><p>on this page</p><ul><li><a href="#s1-static-file">Static file</a></li><li><a href="#s2-generated-file">Generated file</a></li><li><a href="#s3-check-it">Check it</a></li></ul></nav><article class="prose"><h2 id="s1-static-file">Static file</h2><p>Put the file at <code>public/llms.txt</code>. Next.js serves it at <code>/llms.txt</code>.</p><h2 id="s2-generated-file">Generated file</h2><p>Create <code>app/llms.txt/route.ts</code> when the list should follow your content.</p><pre>export function GET() {
+<main id="top"><div class="phead"><div class="crumb"><a href="/platforms/">← Platforms</a></div><h1>How to Add llms.txt to Next.js</h1><p>A static file in public, or a route that builds it.</p></div><div class="layout"><nav class="toc" aria-label="On this page"><p>on this page</p><ul><li><a href="#s1-static-file">Static file</a></li><li><a href="#s2-generated-file">Generated file</a></li><li><a href="#s3-check-it">Check it</a></li></ul></nav><article class="prose"><h2 id="s1-static-file">Static file</h2><p>Put the file at <code>public/llms.txt</code>. Next.js serves it at <code>/llms.txt</code>.</p><h2 id="s2-generated-file">Generated file</h2><p>Create <code>app/llms.txt/route.ts</code> when the list should follow your content.</p><pre>export function GET() {
   const body = [
     '# Site name',
     '',

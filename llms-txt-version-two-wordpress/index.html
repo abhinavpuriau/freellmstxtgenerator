@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>llms.txt version two on WordPress | FreeLLMsTxtGenerator</title>
-<meta name="description" content="Add the discovery links without editing your theme files.">
+<title>llms.txt Version Two Setup for WordPress</title>
+<meta name="description" content="Add llms.txt version two discovery links to WordPress with a small code snippet, decide on Markdown page copies and check the result.">
 <link rel="canonical" href="https://freellmstxtgenerator.com/llms-txt-version-two-wordpress/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="llms.txt version two on WordPress">
-<meta property="og:description" content="Add the discovery links without editing your theme files.">
+<meta property="og:title" content="llms.txt Version Two Setup for WordPress">
+<meta property="og:description" content="Add llms.txt version two discovery links to WordPress with a small code snippet, decide on Markdown page copies and check the result.">
 <meta property="og:url" content="https://freellmstxtgenerator.com/llms-txt-version-two-wordpress/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317133A'/%3E%3Ctext x='16' y='21' font-size='12' font-family='monospace' fill='%23FF9E80' text-anchor='middle'%3E.txt%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@ button:disabled{opacity:.6;cursor:wait!important}
 .toc a.on{border-left-color:#E4572E;color:#17133A;font-weight:600}
 @media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr);gap:24px}.toc{position:static;max-height:none;background:#fff;border:1px solid #DDD9F0;border-radius:14px;padding:16px}}
 </style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "name": "llms.txt version two on WordPress", "headline": "llms.txt version two on WordPress", "description": "Add the discovery links without editing your theme files.", "url": "https://freellmstxtgenerator.com/llms-txt-version-two-wordpress/"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "name": "llms.txt Version Two on WordPress", "headline": "llms.txt Version Two on WordPress", "description": "Add llms.txt version two discovery links to WordPress with a small code snippet, decide on Markdown page copies and check the result.", "url": "https://freellmstxtgenerator.com/llms-txt-version-two-wordpress/"}</script>
 </head>
 <body>
 <div style="font-family: Inter, system-ui, sans-serif; color: #17133A; background: #F7F6FF; min-height: 100vh">
@@ -89,7 +89,7 @@ button:disabled{opacity:.6;cursor:wait!important}
   <nav style="display: flex; flex-wrap: wrap; gap: 28px; font-size: 15px; font-weight: 500"><a href="/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Generator</a><a href="/llms-txt-validator/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Validator</a><a href="/robots-txt-generator/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Robots.txt</a><a href="/blog/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Blog</a><a href="/platforms/" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">Platforms</a><a href="/#faq" style="color: #17133A; text-decoration: none; min-height: 44px; display: flex; align-items: center">FAQ</a></nav>
 </header></div>
 
-<main id="top"><div class="phead"><div class="crumb"><a href="/platforms/">← Platforms</a></div><h1>llms.txt version two on WordPress</h1><p>Add the discovery links without editing your theme files.</p></div><div class="layout"><nav class="toc" aria-label="On this page"><p>on this page</p><ul><li><a href="#s1-publish-llms-txt">1. Publish llms.txt</a></li><li><a href="#s2-add-the-describedby-link">2. Add the describedby link</a></li><li><a href="#s3-markdown-versions">3. Markdown versions</a></li></ul></nav><article class="prose"><h2 id="s1-publish-llms-txt">1. Publish llms.txt</h2><p>Follow the <a href="/llms-txt-wordpress/">WordPress guide</a> first.</p><h2 id="s2-add-the-describedby-link">2. Add the describedby link</h2><p>Put this in a small site plugin or a code snippets plugin:</p><pre>add_action('wp_head', function () {
+<main id="top"><div class="phead"><div class="crumb"><a href="/platforms/">← Platforms</a></div><h1>llms.txt Version Two on WordPress</h1><p>Add the discovery links without editing your theme files.</p></div><div class="layout"><nav class="toc" aria-label="On this page"><p>on this page</p><ul><li><a href="#s1-publish-llms-txt">1. Publish llms.txt</a></li><li><a href="#s2-add-the-describedby-link">2. Add the describedby link</a></li><li><a href="#s3-markdown-versions">3. Markdown versions</a></li></ul></nav><article class="prose"><h2 id="s1-publish-llms-txt">1. Publish llms.txt</h2><p>Follow the <a href="/llms-txt-wordpress/">WordPress guide</a> first.</p><h2 id="s2-add-the-describedby-link">2. Add the describedby link</h2><p>Put this in a small site plugin or a code snippets plugin:</p><pre>add_action('wp_head', function () {
     echo '&lt;link rel="describedby" href="' . esc_url(home_url('/llms.txt')) . '" type="text/markdown"&gt;' . "\n";
 });</pre><h2 id="s3-markdown-versions">3. Markdown versions</h2><p>Offer them only if a plugin or your developer can keep them in step with the pages, then link each one with <code>rel="alternate" type="text/markdown"</code>.</p><p>Confirm with the <a href="/llms-txt-version-two-checker/">checker</a>.</p><p style="text-align:center;margin-top:44px"><a href="/" style="display:inline-block;padding:14px 26px;border-radius:12px;background:#17133A;color:#FF9E80;font-weight:600;text-decoration:none">Generate your llms.txt</a></p></article></div></main>
 
