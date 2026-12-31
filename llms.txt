@@ -7,8 +7,10 @@
 - [llms.txt Validator](https://freellmstxtgenerator.com/llms-txt-validator/): Check structure, descriptions and links
 - [Robots.txt Generator](https://freellmstxtgenerator.com/robots-txt-generator/): Rules for AI crawlers
 - [llms-full.txt Generator](https://freellmstxtgenerator.com/llms-full-txt-generator/): Collect the readable text of your key pages into one Markdown file. Free, no sign-up.
+- [llms.txt Validator](https://freellmstxtgenerator.com/llms-txt-validator/): Check an llms.txt file for structure, descriptions and broken links.
 - [Robots.txt Tester](https://freellmstxtgenerator.com/robots-txt-tester/): See which search and AI bots your robots.txt lets reach a page.
 - [llms.txt Version Two Checker](https://freellmstxtgenerator.com/llms-txt-version-two-checker/): Check a page for the discovery links added in version two of llms.txt.
+- [Robots.txt Generator](https://freellmstxtgenerator.com/robots-txt-generator/): Create robots.txt rules for search engines and AI crawlers.
 
 ## Blog
 - [What is llms.txt?](https://freellmstxtgenerator.com/what-is-llms-txt/): A plain Markdown file that gives AI tools a short, curated map of your website.

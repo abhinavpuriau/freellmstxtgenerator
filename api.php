@@ -284,7 +284,7 @@ function generate(array $in): array {
     }
 
     $full = !empty($in['full']);
-    if ($full) $chosen = array_slice($chosen, 0, MAX_FULL_PAGES);
+    if ($full) $chosen = array_slice($chosen, 0, max(1, min(MAX_FULL_PAGES, (int) ($in['max'] ?? MAX_FULL_PAGES))));
     $fetched = fetch_many($chosen);
     if ($full) return full_text($chosen, $fetched, $home, $homeMeta, $root, $mode);
     $sections = [];
@@ -313,12 +313,17 @@ function generate(array $in): array {
 }
 
 function validate(array $in): array {
-    $url = normalise((string) ($in['value'] ?? ''));
-    if (!$url) fail('Please enter a valid URL.');
-    if (rtrim((string) parse_url($url, PHP_URL_PATH), '/') === '') $url = rtrim($url, '/') . '/llms.txt';
-    $r = fetch_one($url);
-    if ($r['status'] !== 200) fail($r['status'] ? "The file returned HTTP {$r['status']}." : 'Could not reach that address.');
-    $body = preg_replace('/^\xEF\xBB\xBF/', '', $r['body']);
+    $pasted = $in['content'] ?? null;
+    if (is_string($pasted) && trim($pasted) !== '') {
+        $body = preg_replace('/^\xEF\xBB\xBF/', '', $pasted);
+    } else {
+        $url = normalise((string) ($in['value'] ?? ''));
+        if (!$url) fail('Please enter a valid URL.');
+        if (rtrim((string) parse_url($url, PHP_URL_PATH), '/') === '') $url = rtrim($url, '/') . '/llms.txt';
+        $r = fetch_one($url);
+        if ($r['status'] !== 200) fail($r['status'] ? "The file returned HTTP {$r['status']}." : 'Could not reach that address.');
+        $body = preg_replace('/^\xEF\xBB\xBF/', '', $r['body']);
+    }
     $checks = [];
     $add = function (string $level, string $msg) use (&$checks) { $checks[] = ['level' => $level, 'msg' => $msg]; };
 
@@ -451,14 +456,18 @@ function robots_test(array $in): array {
     if (!$url) fail('Please enter a valid URL.');
     $p = parse_url($url);
     $path = ($p['path'] ?? '/') . (isset($p['query']) ? '?' . $p['query'] : '');
-    $r = fetch_one(origin($url) . '/robots.txt');
+    $pasted = $in['content'] ?? null;
+    $r = is_string($pasted) && trim($pasted) !== '' ? ['status' => 200, 'body' => $pasted] : fetch_one(origin($url) . '/robots.txt');
     if ($r['status'] === 0) fail('Could not reach that website.');
     if ($r['status'] >= 500) fail("robots.txt returned HTTP {$r['status']}. Crawlers may treat the whole site as blocked.");
     if ($r['status'] === 429 || $r['status'] === 403) fail("robots.txt returned HTTP {$r['status']} to this tool, so it could not be tested.");
     $found = $r['status'] === 200 && !preg_match('/^\s*</', $r['body']);
     $groups = $found ? robots_groups(substr($r['body'], 0, 500000)) : [];
     $rows = [];
-    foreach (['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended', 'CCBot'] as $bot) {
+    $bots = ['Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended', 'CCBot'];
+    $one = $in['bot'] ?? null;
+    if (is_string($one) && preg_match('/^[A-Za-z][A-Za-z0-9 ._-]{1,40}$/', $one)) $bots = [$one];
+    foreach ($bots as $bot) {
         $key = strtolower($bot);
         $group = isset($groups[$key]) ? $key : (isset($groups['*']) ? '*' : null);
         $v = robots_verdict($group === null ? [] : $groups[$group], $path);
@@ -535,8 +544,9 @@ function discovery(array $in): array {
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('POST only.', 405);
 // JSON content type only, so other sites cannot call this from a visitor's browser
 if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) fail('Invalid request.', 415);
-$in = json_decode((string) file_get_contents('php://input', false, null, 0, 20000), true);
+$in = json_decode((string) file_get_contents('php://input', false, null, 0, 600000), true);
 if (!is_array($in) || !is_string($in['value'] ?? null)) fail('Invalid request.');
+if (is_string($in['content'] ?? null) && strlen($in['content']) > 200000) fail('That text is too large (limit 200 KB).');
 rate_limit();
 
 $result = match ($in['action'] ?? '') {

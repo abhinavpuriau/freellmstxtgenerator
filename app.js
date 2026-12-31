@@ -133,31 +133,51 @@
   });
 })();
 
-/* extra tools: llms-full generator, robots.txt tester, discovery checker */
+/* tool pages: llms-full generator, validator, robots.txt tester, discovery checker */
 (function () {
   'use strict';
   var box = document.querySelector('[data-tool]');
   if (!box) return;
   var tool = box.dataset.tool;
-  var input = box.querySelector('input'), button = box.querySelector('[data-run]');
-  var error = box.querySelector('[role=alert]'), results = box.querySelector('ul'), output = box.querySelector('pre');
-  var status = box.querySelector('[role=status]');
+  var q = function (s) { return box.querySelector(s); };
+  var input = q('#toolurl'), button = q('[data-run]'), error = q('[role=alert]'), results = q('ul'), output = q('pre');
+  var status = q('[role=status]'), content = q('[data-content]'), file = q('[data-file]'), reportRow = q('[data-reportrow]');
   var colors = { pass: '#136C43', warn: '#8A5300', fail: '#A31D1D' };
   var names = { pass: 'Pass', warn: 'Warning', fail: 'Fail' };
+  var report = '';
 
   function show(msg) { error.textContent = msg; error.hidden = !msg; }
+  function save(text, name) {
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+  if (file) file.addEventListener('change', function () {
+    var f = file.files[0];
+    if (!f) return;
+    if (f.size > 200000) { show('That file is too large (limit 200 KB).'); return; }
+    f.text().then(function (t) { content.value = t; show(''); });
+  });
   function run() {
     var value = input.value.trim();
-    if (!value) { show('Please enter an address first.'); return; }
+    var pasted = content ? content.value.trim() : '';
+    if (!value && !(tool === 'validate' && pasted)) { show('Please enter an address first.'); return; }
     if (button.disabled) return;
     show('');
     var old = button.textContent;
     button.disabled = true;
     button.textContent = 'Working…';
-    if (results) results.textContent = '';
+    if (results) { results.textContent = ''; status.hidden = true; reportRow.hidden = true; }
     var payload = tool === 'full'
-      ? { action: 'generate', mode: 'url', full: true, value: value, docs: true, blog: true, legal: false }
+      ? { action: 'generate', mode: 'url', full: true, value: value, docs: true, blog: true, legal: false, max: Number(q('[data-max]').value) }
       : { action: tool, value: value };
+    if (pasted) payload.content = content.value;
+    var bot = q('[data-bot]');
+    if (bot && bot.value) payload.bot = bot.value;
     fetch('/api.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       .then(function (res) {
         return res.json().catch(function () { throw new Error('The server did not respond properly. Please try again.'); })
@@ -170,6 +190,8 @@
           status.textContent = data.pages + ' pages' + (data.weak ? ', ' + data.weak + ' had very little text' : '');
           return;
         }
+        report = (pasted && tool === 'validate' ? 'Pasted text' : value) + '\n';
+        var score = 100;
         data.checks.forEach(function (c) {
           var li = document.createElement('li'), tag = document.createElement('strong');
           tag.textContent = c.label || names[c.level];
@@ -177,7 +199,16 @@
           li.appendChild(tag);
           li.appendChild(document.createTextNode(' · ' + c.msg));
           results.appendChild(li);
+          report += '\n' + tag.textContent + ' - ' + c.msg;
+          score -= c.level === 'fail' ? 20 : c.level === 'warn' ? 7 : 0;
         });
+        if (tool === 'validate') {
+          score = Math.max(0, score);
+          status.textContent = 'Score: ' + score + '/100';
+          status.hidden = false;
+          report += '\n\nScore: ' + score + '/100';
+        }
+        reportRow.hidden = false;
       })
       .catch(function (e) { show(e.message); })
       .then(function () { button.disabled = false; button.textContent = old; });
@@ -185,22 +216,88 @@
   button.addEventListener('click', run);
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
 
-  var copy = box.querySelector('[data-copy]'), save = box.querySelector('[data-save]');
+  var copy = q('[data-copy]'), dl = q('[data-save]'), rep = q('[data-report]');
   if (copy) copy.addEventListener('click', function () {
     navigator.clipboard.writeText(output.textContent).then(function () {
       copy.textContent = 'Copied';
       setTimeout(function () { copy.textContent = 'Copy'; }, 1500);
     });
   });
-  if (save) save.addEventListener('click', function () {
+  if (dl) dl.addEventListener('click', function () { save(output.textContent, 'llms-full.txt'); });
+  if (rep) rep.addEventListener('click', function () { save(report + '\n', 'llms-report.txt'); });
+})();
+
+/* robots.txt builder */
+(function () {
+  'use strict';
+  var box = document.querySelector('[data-robots]');
+  if (!box) return;
+  var q = function (s) { return box.querySelector(s); };
+  var selects = Array.prototype.slice.call(box.querySelectorAll('[data-ua]'));
+  var output = q('pre');
+  function lines(el) { return el.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function build() {
+    var delay = q('[data-delay]').value;
+    var paths = lines(q('[data-paths]')).map(function (p) { return p.charAt(0) === '/' || p.charAt(0) === '*' ? p : '/' + p; });
+    var blockAll = q('[data-default]').value === 'Disallow';
+    var out = [];
+    selects.forEach(function (s) {
+      if (!s.value) return;
+      out.push('User-agent: ' + s.dataset.ua);
+      if (s.value === 'Disallow') out.push('Disallow: /');
+      else {
+        // a named group replaces the * group, so blocked paths are repeated
+        paths.forEach(function (p) { out.push('Disallow: ' + p); });
+        out.push('Allow: /');
+      }
+      out.push('');
+    });
+    out.push('User-agent: *');
+    if (blockAll) out.push('Disallow: /');
+    else if (paths.length) paths.forEach(function (p) { out.push('Disallow: ' + p); });
+    else out.push('Allow: /');
+    if (delay) out.push('Crawl-delay: ' + delay);
+    var maps = lines(q('[data-maps]'));
+    if (maps.length) { out.push(''); maps.forEach(function (m) { out.push('Sitemap: ' + m); }); }
+    output.textContent = out.join('\n') + '\n';
+  }
+  var ai = ['AI search', 'AI assistants opening a page for a user'];
+  Array.prototype.forEach.call(box.querySelectorAll('[data-preset]'), function (b) {
+    b.addEventListener('click', function () {
+      var p = b.dataset.preset;
+      selects.forEach(function (s) {
+        var g = s.dataset.group;
+        s.value = (p !== 'open' && g === 'AI training') || (p === 'ai' && ai.indexOf(g) !== -1) ? 'Disallow' : '';
+      });
+      build();
+    });
+  });
+  box.addEventListener('input', build);
+  box.addEventListener('change', build);
+  q('[data-copy]').addEventListener('click', function () {
+    var b = this;
+    navigator.clipboard.writeText(output.textContent).then(function () {
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1500);
+    });
+  });
+  q('[data-save]').addEventListener('click', function () {
     var link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([output.textContent], { type: 'text/plain;charset=utf-8' }));
-    link.download = 'llms-full.txt';
+    link.href = URL.createObjectURL(new Blob([output.textContent], { type: 'text/plain' }));
+    link.download = 'robots.txt';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
   });
+  build();
+})();
+
+/* header menus: one open at a time */
+(function () {
+  'use strict';
+  var menus = Array.prototype.slice.call(document.querySelectorAll('.dd'));
+  document.addEventListener('click', function (e) { menus.forEach(function (m) { if (!m.contains(e.target)) m.open = false; }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menus.forEach(function (m) { m.open = false; }); });
 })();
 
 /* "on this page": highlight the section being read */

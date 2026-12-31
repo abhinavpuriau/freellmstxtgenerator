@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://freellmstxtgenerator.com/</loc></url>
-  <url><loc>https://freellmstxtgenerator.com/robots-txt-generator/</loc></url>
   <url><loc>https://freellmstxtgenerator.com/llms-txt-validator/</loc></url>
   <url><loc>https://freellmstxtgenerator.com/blog/</loc></url>
   <url><loc>https://freellmstxtgenerator.com/platforms/</loc></url>
@@ -29,4 +28,5 @@
   <url><loc>https://freellmstxtgenerator.com/llms-full-txt-generator/</loc></url>
   <url><loc>https://freellmstxtgenerator.com/robots-txt-tester/</loc></url>
   <url><loc>https://freellmstxtgenerator.com/llms-txt-version-two-checker/</loc></url>
+  <url><loc>https://freellmstxtgenerator.com/robots-txt-generator/</loc></url>
 </urlset>
